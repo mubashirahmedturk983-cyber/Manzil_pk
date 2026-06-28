@@ -2,25 +2,23 @@
 session_start();
 require_once 'includes/db.php';
 
-// ===== FETCH TRENDING PROPERTIES (Most Views) - EXCLUDING SOLD =====
+// ===== 1. FETCH TRENDING PROPERTIES =====
+// Only fetch properties where status is explicitly 'new', 'under_construction', or 'used'
 $trending_stmt = $pdo->prepare("
-    SELECT p.*, u.fullname as seller_name, 
-           pi.image_path, pe.estimated_price,
-           s.name as society_name,
-           (SELECT COUNT(*) FROM property_visits pv WHERE pv.property_id = p.id) as visit_count
+    SELECT p.*, pi.image_path 
     FROM properties p
-    LEFT JOIN users u ON p.seller_id = u.id
     LEFT JOIN property_images pi ON p.id = pi.property_id AND pi.is_primary = 1
-    LEFT JOIN price_estimates pe ON p.id = pe.property_id
-    LEFT JOIN societies s ON p.society_id = s.id
-    WHERE p.approval_status = 'admin_approved' AND p.status != 'sold'
-    ORDER BY p.views_count DESC, p.created_at DESC
-    LIMIT 4
+    WHERE p.approval_status = 'admin_approved' 
+      AND (p.status = 'new' OR p.status = 'under_construction' OR p.status = 'used')
+    GROUP BY p.id
+    ORDER BY p.views_count DESC 
+    LIMIT 5
 ");
 $trending_stmt->execute();
 $trending_properties = $trending_stmt->fetchAll();
 
-// ===== FETCH ALL PROPERTIES (For listing) - EXCLUDING SOLD =====
+// ===== 2. FETCH ALL PROPERTIES (For listing) =====
+// Only fetch properties where status is explicitly 'new', 'under_construction', or 'used'
 $all_properties_stmt = $pdo->prepare("
     SELECT p.*, u.fullname as seller_name, 
            pi.image_path, pe.estimated_price,
@@ -30,7 +28,9 @@ $all_properties_stmt = $pdo->prepare("
     LEFT JOIN property_images pi ON p.id = pi.property_id AND pi.is_primary = 1
     LEFT JOIN price_estimates pe ON p.id = pe.property_id
     LEFT JOIN societies s ON p.society_id = s.id
-    WHERE p.approval_status = 'admin_approved' AND p.status != 'sold'
+    WHERE p.approval_status = 'admin_approved' 
+      AND (p.status = 'new' OR p.status = 'under_construction' OR p.status = 'used')
+    GROUP BY p.id
     ORDER BY p.created_at DESC
     LIMIT 6
 ");
@@ -721,6 +721,7 @@ $all_properties = $all_properties_stmt->fetchAll();
             margin: 6px 0;
             display: -webkit-box;
             -webkit-line-clamp: 1;
+            line-clamp: 1;
             -webkit-box-orient: vertical;
             overflow: hidden;
         }
@@ -978,23 +979,28 @@ $all_properties = $all_properties_stmt->fetchAll();
 
 <!-- ===== PARTICLES ===== -->
 <div class="particles">
-    <?php for($i = 0; $i < 30; $i++): ?>
-    <div class="particle" style="
-        left: <?php echo rand(0, 100); ?>%;
-        animation-duration: <?php echo rand(10, 25); ?>s;
-        animation-delay: <?php echo rand(0, 10); ?>s;
-        width: <?php echo rand(2, 6); ?>px;
-        height: <?php echo rand(2, 6); ?>px;
-    "></div>
-    <?php endfor; ?>
+    <?php for($i = 0; $i < 30; $i++):
+        $left = rand(0, 100);
+        $duration = rand(10, 25);
+        $delay = rand(0, 10);
+        $size = rand(2, 6);
+        echo "<div class=\"particle\" style=\"left: {$left}%; animation-duration: {$duration}s; animation-delay: {$delay}s; width: {$size}px; height: {$size}px;\"></div>";
+    endfor; ?>
 </div>
 
 <!-- ===== NAVBAR ===== -->
 <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
     <div class="container">
-        <a class="navbar-brand" href="index.php">
-            <i class="fas fa-building"></i>
-            Manzil<span>.pk</span>
+       <?php
+// This automatically figures out the root path of your project folder
+$root_path = (file_exists('assets/images/logo.jfif')) ? '' : '../';
+?>
+
+<a class="navbar-brand" href="<?php echo $root_path; ?>index.php" style="display: flex; align-items: center; text-decoration: none !important;">
+    <img src="<?php echo $root_path; ?>assets/images/logo.jfif" alt="Manzil.pk Logo" style="height: 45px; width: auto; object-fit: contain; border-radius: 6px;">
+    <span style="font-size: 24px; font-weight: 600; color: #1e293b; margin-left: 10px;">Manzil.pk</span>
+</a>
+            
         </a>
         
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -1055,21 +1061,45 @@ $all_properties = $all_properties_stmt->fetchAll();
                     </div>
                     
                     <?php if(count($trending_properties) > 0): ?>
-                        <?php $rank = 1; foreach($trending_properties as $trending): ?>
-                        <div class="trending-item" onclick="window.location.href='pages/property_details.php?id=<?php echo $trending['id']; ?>'">
-                            <span class="trending-number">#<?php echo $rank++; ?></span>
-                            <div class="trending-info">
-                                <h6><?php echo substr($trending['title'], 0, 30) . (strlen($trending['title']) > 30 ? '...' : ''); ?></h6>
-                                <p><i class="fas fa-map-marker-alt"></i> <?php echo $trending['city']; ?></p>
-                            </div>
-                            <div class="trending-price">
-                                PKR <?php echo number_format($trending['price'] / 1000000, 1); ?>M
-                            </div>
-                            <div class="trending-views">
-                                <i class="fas fa-eye"></i> <?php echo $trending['views_count'] + rand(10, 50); ?>
-                            </div>
-                        </div>
-                        <?php endforeach; ?>
+                      <?php $rank = 1; foreach($trending_properties as $trending): ?>
+    <div class="trending-item" onclick="window.location.href='pages/property_details.php?id=<?php echo $trending['id']; ?>'
+    " style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; cursor: pointer;">
+        
+        <span class="trending-number">#<?php echo $rank++; ?></span>
+        
+        <div class="trending-thumb" style="width: 60px; height: 60px;
+         border-radius: 4px; overflow: hidden; background: #e9ecef; flex-shrink: 0;">
+            <?php 
+            // Check if this trending property has an image path
+            if (!empty($trending['image_path'])) {
+                $image_src = $trending['image_path'];
+            } else {
+                // Safe background fallback image
+                $image_src = 'assets/images/placeholder.jpg'; 
+            }
+            ?>
+            <img src="<?php echo $image_src; ?>" alt="Thumb" style="width: 100%; height: 100%; object-fit: cover;">
+        </div>
+
+        <div class="trending-info" style="flex-grow: 1;">
+            <h6 style="margin: 0; font-size: 14px;"><?php echo substr($trending['title'], 0, 30)
+             . (strlen($trending['title']) > 30 ? '...' : ''); ?></h6>
+            <p style="margin: 0; font-size: 12px; color: #6c757d;"><i class="fas fa-map-marker-alt">
+
+            </i> <?php echo $trending['city']; ?></p>
+        </div>
+        
+        <div class="trending-meta" style="text-align: right; min-width: 70px;">
+            <div class="trending-price" style="font-weight: bold; font-size: 13px; color: #28a745;">
+                PKR <?php echo number_format($trending['price'] / 1000000, 1); ?>M
+            </div>
+            <div class="trending-views" style="font-size: 11px; color: #6c757d;">
+                <i class="fas fa-eye"></i> <?php echo $trending['views_count'] + rand(10, 50); ?>
+            </div>
+        </div>
+
+    </div>
+<?php endforeach; ?>
                     <?php else: ?>
                         <div class="text-center py-4">
                             <p style="color: rgba(255,255,255,0.4);">No trending properties yet</p>
@@ -1160,6 +1190,131 @@ $all_properties = $all_properties_stmt->fetchAll();
 </section>
 
 <!-- ===== PROPERTIES SECTION - REAL DATABASE ===== -->
+ <!-- ===== PLOT CONVERTER SECTION ===== -->
+<section style="padding: 80px 0; background: var(--light-bg);">
+    <div class="container">
+        <div class="text-center mb-5">
+            <span class="gold-badge" style="background: rgba(212, 168, 67, 0.15); color: var(--gold); font-weight: 700;">
+                <i class="fas fa-ruler-combined"></i> Plot Size Converter
+            </span>
+            <h2 class="section-title">
+                Convert Plot <span class="gold-text">Sizes Instantly</span>
+            </h2>
+            <p class="section-subtitle">
+                Marla, Kanal, Sq Feet, Sq Yards, Sq Meters — all in one place
+            </p>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-7">
+                <div style="background: var(--white); border-radius: var(--radius-lg); padding: 35px; box-shadow: var(--shadow-md); border: 1px solid rgba(26,42,108,0.06);">
+
+                    <!-- Input Row -->
+                    <div class="mb-4">
+                        <label style="font-weight: 600; color: var(--primary); font-size: 0.9rem; margin-bottom: 10px; display: block;">
+                            <i class="fas fa-ruler" style="color: var(--gold);"></i> Enter Value &amp; Unit
+                        </label>
+                        <div class="d-flex gap-3">
+                            <input type="number" id="pc-val" placeholder="e.g. 10" min="0" step="any"
+                                style="flex:1; border: 2px solid var(--gray-200); border-radius: 12px; padding: 13px 18px; font-family: 'Poppins',sans-serif; font-size: 1rem; font-weight: 600; color: var(--gray-800); outline: none; transition: border-color 0.3s;"
+                                onfocus="this.style.borderColor='var(--gold)'" 
+                                onblur="this.style.borderColor='var(--gray-200)'"
+                                onkeydown="if(event.key==='Enter') pcConvert()">
+                            <select id="pc-unit"
+                                style="border: 2px solid var(--gray-200); border-radius: 12px; padding: 13px 18px; font-family: 'Poppins',sans-serif; font-size: 0.95rem; font-weight: 600; color: var(--gray-800); outline: none; cursor: pointer; background: white; transition: border-color 0.3s;"
+                                onfocus="this.style.borderColor='var(--gold)'"
+                                onblur="this.style.borderColor='var(--gray-200)'">
+                                <option value="marla">Marla</option>
+                                <option value="kanal">Kanal</option>
+                                <option value="sqft">Sq Feet</option>
+                                <option value="sqyard">Sq Yards</option>
+                                <option value="sqmeter">Sq Meters</option>
+                                <option value="acre">Acre</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Convert Button -->
+                    <button onclick="pcConvert()"
+                        style="width:100%; padding: 14px; background: var(--gradient-1); color: white; border: none; border-radius: 12px; font-family: 'Poppins',sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all 0.3s; margin-bottom: 25px;"
+                        onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 25px rgba(26,42,108,0.3)'"
+                        onmouseout="this.style.transform=''; this.style.boxShadow=''">
+                        <i class="fas fa-sync-alt"></i> Convert Now
+                    </button>
+
+                    <!-- Results Grid -->
+                    <div id="pc-results" style="display:none;">
+                        <div style="border-top: 2px solid var(--gray-100); padding-top: 22px; margin-bottom: 22px;">
+                            <p style="font-weight: 600; color: var(--primary); font-size: 0.9rem; margin-bottom: 14px;">
+                                <i class="fas fa-check-circle" style="color: var(--gold);"></i> Conversion Results
+                            </p>
+                            <div class="row g-3" id="pc-grid"></div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Chips -->
+                    <div>
+                        <p style="font-weight: 600; color: var(--gray-600); font-size: 0.85rem; margin-bottom: 12px;">
+                            <i class="fas fa-bolt" style="color: var(--gold);"></i> Common Plot Sizes
+                        </p>
+                        <div class="d-flex flex-wrap gap-2">
+                            <?php
+                            $chips = [
+                                ['3 Marla','3','marla'],['5 Marla','5','marla'],
+                                ['7 Marla','7','marla'],['10 Marla','10','marla'],
+                                ['1 Kanal','1','kanal'],['2 Kanal','2','kanal']
+                            ];
+                            foreach($chips as $c): ?>
+                            <button onclick="pcQuick('<?= $c[1] ?>','<?= $c[2] ?>')"
+                                style="padding: 8px 18px; border: 2px solid var(--gray-200); border-radius: 50px; background: white; font-family: 'Poppins',sans-serif; font-size: 0.82rem; font-weight: 600; color: var(--primary); cursor: pointer; transition: all 0.3s;"
+                                onmouseover="this.style.borderColor='var(--gold)'; this.style.color='var(--gold)'; this.style.background='rgba(212,168,67,0.06)'"
+                                onmouseout="this.style.borderColor='var(--gray-200)'; this.style.color='var(--primary)'; this.style.background='white'">
+                                <?= $c[0] ?>
+                            </button>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const PC_RATES = { marla:272.25, kanal:4356, sqft:1, sqyard:9, sqmeter:10.7639, acre:43560 };
+const PC_LABELS = { marla:'Marla', kanal:'Kanal', sqft:'Sq Feet', sqyard:'Sq Yards', sqmeter:'Sq Meters', acre:'Acre' };
+const PC_ICONS = { marla:'fa-border-all', kanal:'fa-expand', sqft:'fa-ruler-combined', sqyard:'fa-vector-square', sqmeter:'fa-globe', acre:'fa-mountain' };
+
+function pcConvert() {
+    const val = parseFloat(document.getElementById('pc-val').value);
+    const unit = document.getElementById('pc-unit').value;
+    if (isNaN(val) || val <= 0) return;
+    const sqft = val * PC_RATES[unit];
+    let html = '';
+    Object.keys(PC_RATES).forEach(u => {
+        const result = sqft / PC_RATES[u];
+        const isActive = u === unit;
+        const display = result >= 1000 ? result.toLocaleString('en-PK',{maximumFractionDigits:1}) : parseFloat(result.toFixed(3)).toString();
+        html += `
+        <div class="col-6 col-md-4">
+            <div style="background:${isActive ? 'rgba(212,168,67,0.08)' : 'var(--light-bg)'}; border: 2px solid ${isActive ? 'var(--gold)' : 'var(--gray-100)'}; border-radius: 12px; padding: 14px; text-align:center;">
+                <i class="fas ${PC_ICONS[u]}" style="color:${isActive ? 'var(--gold)' : 'var(--gray-300)'}; font-size:1.1rem; margin-bottom:6px; display:block;"></i>
+                <div style="font-size:0.75rem; color:var(--gray-600); font-weight:600; margin-bottom:4px;">${PC_LABELS[u]}</div>
+                <div style="font-size:1rem; font-weight:700; color:${isActive ? 'var(--gold)' : 'var(--primary)'};">${display}</div>
+            </div>
+        </div>`;
+    });
+    document.getElementById('pc-grid').innerHTML = html;
+    document.getElementById('pc-results').style.display = 'block';
+}
+
+function pcQuick(val, unit) {
+    document.getElementById('pc-val').value = val;
+    document.getElementById('pc-unit').value = unit;
+    pcConvert();
+}
+</script>
 <section class="properties-section" id="properties">
     <div class="container">
         <div class="text-center">
@@ -1179,8 +1334,18 @@ $all_properties = $all_properties_stmt->fetchAll();
                 <?php foreach($all_properties as $property): ?>
                 <div class="col-md-4">
                     <div class="property-card">
-                        <div class="card-img">
-                            <span class="placeholder-icon">🏠</span>
+                        <div class="card-img" style="height: 220px; overflow: hidden; background: #e9ecef; position: relative;">
+    <?php 
+    // Check if the property query successfully fetched an image
+    if (!empty($property['image_path'])) {
+        $image_src = $property['image_path'];
+    } else {
+        // Fallback placeholder image if no image asset is assigned
+        $image_src = 'assets/images/placeholder.jpg'; 
+    }
+    ?>
+    <img src="<?php echo $image_src; ?>" 
+    alt="<?php echo htmlspecialchars($property['title']); ?>" style="width: 100%; height: 100%; object-fit: cover;">
                             
                             <span class="img-badge <?php echo $property['status'] == 'sold' ? 'sold' : $property['transaction_type']; ?>">
                                 <?php echo $property['status'] == 'sold' ? 'SOLD' : strtoupper($property['transaction_type']); ?>

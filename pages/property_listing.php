@@ -57,6 +57,7 @@ $stmt = $pdo->prepare("
     LEFT JOIN price_estimates pe ON p.id = pe.property_id
     LEFT JOIN societies s ON p.society_id = s.id
     $where
+    GROUP BY p.id
     ORDER BY p.created_at DESC
 ");
 
@@ -657,7 +658,8 @@ $stats = $stats_stmt->fetch();
 <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
     <div class="container">
         <a class="navbar-brand" href="../index.php">
-            <i class="fas fa-building"></i>
+            <!-- Custom logo image aligned exactly like the old icon -->
+            <img src="../assets/images/logo.jfif" alt="Manzil.pk Logo" style="height: 24px; width: auto; vertical-align: -3px; margin-right: 6px; border-radius: 3px;">
             Manzil<span>.pk</span>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">

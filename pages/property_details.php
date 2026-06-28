@@ -113,7 +113,7 @@ $pending_transaction = $pending_stmt->fetch();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo htmlspecialchars($property['title']); ?> - Manzil.pk</title>
+    <title><?php echo htmlspecialchars($property['title']); ?> - </title>
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -716,8 +716,10 @@ $pending_transaction = $pending_stmt->fetch();
 <!-- ===== NAVBAR ===== -->
 <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
     <div class="container">
-        <a class="navbar-brand" href="../index.php">
-            <i class="fas fa-building"></i> Manzil<span>.pk</span>
+        <a class="navbar-brand" href="/manzil_pk/index.php" style="display: flex; align-items: center; text-decoration: none !important;">
+            <img src="/manzil_pk/assets/images/logo.jfif" alt="Manzil.pk Logo" style="height: 45px; width: auto; object-fit: contain; border-radius: 6px;">
+            <span style="font-size: 24px; font-weight: 600; color: #1e293b; margin-left: 10px;">Manzil.pk</span>
+        </a>
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
@@ -1052,20 +1054,19 @@ $pending_transaction = $pending_stmt->fetch();
                         else: 
                         ?>
                             <!-- Agar property sold hai to "Login to Buy" nahi dikhana -->
-                            <?php if($status_lower == 'sold'): ?>
-                                <div style="padding: 14px; background: #E8EDF4; border-radius: 12px; text-align: center; color: #6B7A8F; font-weight: 600; border: 2px solid #6B7A8F;">
-                                    <i class="fas fa-check-circle" style="color: #10B981;"></i> This property has been sold
-                                </div>
-                            <?php else: ?>
-                                <a href="../login.php" class="btn btn-primary">
-                                    <i class="fas fa-sign-in-alt"></i> Login to Buy
-                                </a>
-                                <a href="../register.php" class="btn-gold">
-                                    <i class="fas fa-user-plus"></i> Register as Buyer
-                                </a>
-                            <?php endif; ?>
-                        <?php endif; ?>
-                        
+                          <!-- Agar property sold hai to "Login to Buy" nahi dikhana -->
+<?php if (isset($status_lower) && $status_lower == 'sold'): ?>
+    <div style="padding: 14px; background: #E8EDF4; border-radius: 12px; text-align: center; color: #6B7A8F; font-weight: 600; border: 2px solid #6B7A8F;">
+        <i class="fas fa-check-circle" style="color: #10B981;"></i> This property has been sold
+    </div>
+<?php else: ?>
+    <a href="../login.php" class="btn btn-primary">
+        <i class="fas fa-sign-in-alt"></i> Login to Buy
+    </a>
+    <a href="../register.php" class="btn-gold">
+        <i class="fas fa-user-plus"></i> Register as Buyer
+    </a>
+<?php endif; ?>
                         <!-- Wishlist Button - Always visible -->
                         <button class="btn btn-outline" onclick="toggleWishlist(<?php echo $property['id']; ?>, this)">
                             <i class="far fa-heart"></i> Add to Wishlist
@@ -1119,7 +1120,7 @@ $pending_transaction = $pending_stmt->fetch();
 <footer style="background: var(--primary-dark); padding: 30px 0; margin-top: 60px;">
     <div class="container">
         <p style="color: rgba(255,255,255,0.2); font-size: 0.85rem; text-align: center; margin: 0;">
-            &copy; 2025 Manzil.pk — All Rights Reserved. Developed by Haider Ali (23-SE-076)
+            &copy; 2025 Manzil.pk 
         </p>
     </div>
 </footer>
@@ -1192,3 +1193,6 @@ document.head.appendChild(style);
 </script>
 </body>
 </html>
+<?php 
+endif; 
+?>

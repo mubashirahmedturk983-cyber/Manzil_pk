@@ -13,8 +13,9 @@ if(isset($_SESSION['user_id'])) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Manzil.pk</title>
-    
+    <title></title>
+    </a>
+</div>
     <!-- Bootstrap 5 CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     
@@ -541,47 +542,6 @@ if(isset($_SESSION['user_id'])) {
             color: #34D399;
         }
 
-        /* ===== DEMO CREDENTIALS ===== */
-        .demo-credentials {
-            margin-top: 15px;
-            padding: 15px;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.04);
-        }
-
-        .demo-credentials p {
-            color: rgba(255, 255, 255, 0.3);
-            font-size: 0.8rem;
-            margin: 0 0 5px 0;
-            text-align: center;
-        }
-
-        .demo-credentials .demo-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-        }
-
-        .demo-credentials .demo-item {
-            background: rgba(255, 255, 255, 0.03);
-            padding: 6px 10px;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            color: rgba(255, 255, 255, 0.3);
-            text-align: center;
-            font-family: monospace;
-        }
-
-        .demo-credentials .demo-item .label {
-            color: rgba(255, 255, 255, 0.15);
-        }
-
-        .demo-credentials .demo-item .value {
-            color: var(--gold);
-        }
-
-        /* ===== FOOTER ===== */
         .footer {
             background: var(--primary-dark);
             padding: 30px 0;
@@ -631,18 +591,43 @@ if(isset($_SESSION['user_id'])) {
         animation-duration: <?php echo rand(10, 25); ?>s;
         animation-delay: <?php echo rand(0, 10); ?>s;
         width: <?php echo rand(2, 6); ?>px;
-        height: <?php echo rand(2, 6); ?>px;
-    "></div>
+        height: <?php echo rand(2, 6); ?>px;"></div>
     <?php endfor; ?>
 </div>
 
 <!-- ===== NAVBAR ===== -->
+<!-- ===== NAVBAR ===== -->
 <nav class="navbar navbar-expand-lg navbar-custom fixed-top">
     <div class="container">
-        <a class="navbar-brand" href="index.php">
-            <i class="fas fa-building"></i>
-            Manzil<span>.pk</span>
+        <a class="navbar-brand" href="index.php" style="display: flex !important; align-items: center !important; text-decoration: none !important; margin: 0 !important; padding: 0 !important;">
+            <!-- ONLY your new custom logo file -->
+            <img src="assets/images/logo.jfif" alt="Manzil.pk Logo" style="height: 42px !important; width: 42px !important; object-fit: cover !important; border-radius: 6px !important; display: block !important;">
+            
+            <!-- Properly aligned text -->
+            <span style="font-family: 'Playfair Display', serif !important; font-size: 24px !important; font-weight: 700 !important; color: #1A2A6C !important; margin-left: 12px !important; display: inline-block !important; -webkit-text-fill-color: #1A2A6C !important; background: none !important; line-height: 1 !important;">
+                Manzil.pk
+            </span>
         </a>
+        
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center">
+                <li class="nav-item"><a class="nav-link" href="index.php">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="pages/property_listing.php">Properties</a></li>
+                <li class="nav-item"><a class="nav-link" href="index.php#features">Features</a></li>
+                <li class="nav-item"><a class="nav-link active" href="login.php">Login</a></li>
+                <li class="nav-item">
+                    <a class="btn btn-primary-custom" href="register.php">
+                        <i class="fas fa-user-plus"></i> Register
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
         
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
@@ -741,39 +726,8 @@ if(isset($_SESSION['user_id'])) {
             <div class="register-link">
                 <a href="register.php">Create New Account <i class="fas fa-arrow-right"></i></a>
             </div>
-            
-            <!-- Demo Credentials -->
-            <div class="demo-credentials">
-                <p>📋 Demo Credentials (for testing)</p>
-                <div class="demo-grid">
-                    <div class="demo-item">
-                        <span class="label">Admin</span><br>
-                        <span class="value">admin@manzil.pk</span>
-                    </div>
-                    <div class="demo-item">
-                        <span class="label">Password</span><br>
-                        <span class="value">admin123</span>
-                    </div>
-                    <div class="demo-item">
-                        <span class="label">Buyer</span><br>
-                        <span class="value">buyer@manzil.pk</span>
-                    </div>
-                    <div class="demo-item">
-                        <span class="label">Password</span><br>
-                        <span class="value">buyer123</span>
-                    </div>
-                    <div class="demo-item">
-                        <span class="label">Seller</span><br>
-                        <span class="value">seller@manzil.pk</span>
-                    </div>
-                    <div class="demo-item">
-                        <span class="label">Password</span><br>
-                        <span class="value">seller123</span>
-                    </div>
-                </div>
-            </div>
-        </form>
-    </div>
+         
+   
 </section>
 
 <!-- ===== FOOTER ===== -->
@@ -850,13 +804,25 @@ function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-// ===== Auto-hide alert after 5 seconds =====
+// 1. Safe Alert Timeout
 setTimeout(function() {
     const alertDiv = document.getElementById('alertMessage');
-    if (alertDiv.classList.contains('show')) {
-        alertDiv.className = 'alert-custom';
+    if (alertDiv && alertDiv.classList.contains('show')) {
+        alertDiv.classList.remove('show');
     }
-}, 5000);
+}, 3000); // Cleanly closed with a semicolon
+
+// 2. Safe Scroll Listener
+window.addEventListener('scroll', function() {
+    const navbar = document.querySelector('.navbar-custom');
+    if (navbar) { // Checks if navbar exists first so it never crashes
+        if (window.scrollY > 50) {
+            navbar.classList.add('scrolled');
+        } else {
+            navbar.classList.remove('scrolled');
+        }
+    }
+}); // Make sure your closing time (e.g., 3000ms) is set here 5000);
 </script>
 
 </body>

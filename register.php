@@ -701,28 +701,27 @@ $referral = isset($_GET['ref']) ? $_GET['ref'] : '';
     </style>
 </head>
 <body>
-
 <!-- ===== PARTICLES ===== -->
 <div class="particles">
-    <?php for($i = 0; $i < 30; $i++): ?>
-    <div class="particle" style="
-        left: <?php echo rand(0, 100); ?>%;
-        animation-duration: <?php echo rand(10, 25); ?>s;
-        animation-delay: <?php echo rand(0, 10); ?>s;
-        width: <?php echo rand(2, 6); ?>px;
-        height: <?php echo rand(2, 6); ?>px;
-    "></div>
+    <?php for($i = 0; $i < 30; $i++):
+        $style = 'left: '.rand(0,100).'%';
+        $style .= '; animation-duration: '.rand(10,25).'s';
+        $style .= '; animation-delay: '.rand(0,10).'s';
+        $style .= '; width: '.rand(2,6).'px';
+        $style .= '; height: '.rand(2,6).'px';
+    ?>
+    <div class="particle" style="<?php echo $style; ?>"></div>
     <?php endfor; ?>
 </div>
-
-<!-- ===== NAVBAR ===== -->
-<nav class="navbar navbar-expand-lg navbar-custom fixed-top">
-    <div class="container">
-        <a class="navbar-brand" href="index.php">
-            <i class="fas fa-building"></i>
-            Manzil<span>.pk</span>
-        </a>
-        
+<a class="navbar-brand" href="index.php" style="display: flex !important; align-items: center !important; text-decoration: none !important; margin: 0 !important; padding: 0 !important;">
+    <img src="assets/images/logo.jfif" alt="Manzil.pk Logo" style="height: 42px !important; width: 42px !important; object-fit: cover !important; border-radius: 6px !important; display: block !important;">
+    
+    <span style="font-family: 'Playfair Display', serif !important; font-size: 24px !important; font-weight: 700 !important; color: #1A2A6C !important; margin-left: 12px !important; display: flex !important; align-items: center !important; -webkit-text-fill-color: #1A2A6C !important; background: none !important; height: 42px !important; line-height: 42px !important;">
+        Manzil.pk
+    </span>
+</a>
+</a>
+  
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>

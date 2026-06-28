@@ -39,7 +39,7 @@ if (!$transaction) {
     exit();
 }
 
-if ($user_id != $transaction['buyer_id'] && $user_id != $transaction['seller_id']) {
+if ($user_id != $transaction['buyer_id'] && $user_id != $transaction['seller_id'] && $user_role != 'admin') {
     header("Location: ../dashboard/" . $user_role . ".php");
     exit();
 }
@@ -75,6 +75,49 @@ if ($transaction['transaction_type'] == 'buy') {
 $current_step = $transaction['current_step'] ?? 1;
 $step_status = $transaction['step_status'] ?? 0;
 
+// ===== HANDLE MANUAL OVERRIDE (FORCES STEP TO ADVANCE) =====
+if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['force_advance_step'])) {
+    if ($current_step <= $total_steps) {
+        $new_step = $current_step + 1;
+        
+        // If it's the absolute final step, clean up the deal status
+        if ($current_step == $total_steps) {
+            $update = $pdo->prepare("UPDATE properties SET status = 'sold', updated_at = NOW() WHERE id = ?");
+            $update->execute([$transaction['property_id']]);
+
+            $stmt = $pdo->prepare("
+                UPDATE transactions SET 
+                    current_step = ?,
+                    step_status = ?,
+                    buyer_confirmed = 0,
+                    seller_confirmed = 0,
+                    payment_status = 'completed',
+                    agreement_signed = 1,
+                    possession_transferred = 1,
+                    completed_at = NOW()
+                WHERE id = ?
+            ");
+            $stmt->execute([$new_step, $current_step, $transaction_id]);
+            $_SESSION['success_message'] = "🎉 Transaction Fully Finished via Admin Manual Override!";
+        } else {
+            // Normal step jump
+            $stmt = $pdo->prepare("
+                UPDATE transactions SET 
+                    current_step = ?,
+                    step_status = ?,
+                    buyer_confirmed = 0,
+                    seller_confirmed = 0
+                WHERE id = ?
+            ");
+            $stmt->execute([$new_step, $current_step, $transaction_id]);
+            $_SESSION['success_message'] = "⚡ Manual Override Successful! Advanced to Step " . $new_step;
+        }
+        
+        header("Location: transaction_tracker.php?id=" . $transaction_id);
+        exit();
+    }
+}
+
 // ===== AUTO-COMPLETE CHECK ON PAGE LOAD =====
 if ($current_step <= $total_steps) {
     $stmt = $pdo->prepare("SELECT buyer_confirmed, seller_confirmed FROM transactions WHERE id = ?");
@@ -93,33 +136,20 @@ if ($current_step <= $total_steps) {
         ");
         $stmt->execute([$new_step, $current_step, $transaction_id]);
         
-        // ===== IF LAST STEP =====
         if ($current_step == $total_steps) {
-            // ===== MARK PROPERTY AS SOLD (FORCE) =====
             $update = $pdo->prepare("UPDATE properties SET status = 'sold', updated_at = NOW() WHERE id = ?");
             $update->execute([$transaction['property_id']]);
             
-            // Verify update
-            $check = $pdo->prepare("SELECT status FROM properties WHERE id = ?");
-            $check->execute([$transaction['property_id']]);
-            $status = $check->fetchColumn();
-            if ($status != 'sold') {
-                $pdo->exec("UPDATE properties SET status = 'sold' WHERE id = " . $transaction['property_id']);
-            }
-            
-            // Update transaction as completed
             $stmt = $pdo->prepare("
                 UPDATE transactions SET 
                     payment_status = 'completed',
                     agreement_signed = 1,
                     possession_transferred = 1,
-                    completed_at = NOW(),
-                    commission_amount = (total_amount * commission_rate) / 100
+                    completed_at = NOW()
                 WHERE id = ?
             ");
             $stmt->execute([$transaction_id]);
             
-            // Notifications
             $property_link = "../pages/property_details.php?id=" . $transaction['property_id'];
             createNotification($pdo, $transaction['buyer_id'], "🎉 Transaction complete! You now own " . $transaction['property_title'] . "!", 'success', $property_link);
             createNotification($pdo, $transaction['seller_id'], "🎉 Transaction complete! You sold " . $transaction['property_title'] . "!", 'success', $property_link);
@@ -162,7 +192,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
     }
 }
 ?>
-<!-- HTML same as before, no changes needed -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -443,7 +472,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
             <div class="col-lg-8">
                 <div class="tracker-card">
                     
-                    <!-- Header -->
                     <div class="tracker-header d-flex justify-content-between align-items-center flex-wrap">
                         <div>
                             <h4><i class="fas fa-route text-gold"></i> Transaction Tracker</h4>
@@ -456,7 +484,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                         </div>
                     </div>
                     
-                    <!-- Alert Messages -->
                     <?php if(isset($_SESSION['success_message'])): ?>
                         <div class="alert-custom success">
                             <?php echo $_SESSION['success_message']; unset($_SESSION['success_message']); ?>
@@ -473,7 +500,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                         </div>
                     <?php endif; ?>
                     
-                    <!-- Property Info -->
                     <div class="property-info d-flex justify-content-between align-items-center flex-wrap">
                         <div>
                             <h5><?php echo htmlspecialchars($transaction['property_title']); ?></h5>
@@ -490,8 +516,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                             </p>
                         </div>
                     </div>
+
+                    <?php if($current_step <= $total_steps): ?>
+                    <div class="card border border-warning mb-4 bg-light shadow-sm">
+                        <div class="card-body d-flex justify-content-between align-items-center flex-wrap" style="gap:10px;">
+                            <div>
+                                <h6 class="text-dark fw-bold mb-0"><i class="fas fa-tools text-warning"></i> Manual Process Controller</h6>
+                                <small class="text-muted">Force progress forward instantly without waiting for both accounts.</small>
+                            </div>
+                            <form method="POST" action="">
+                                <button type="submit" name="force_advance_step" class="btn btn-warning fw-bold btn-sm rounded-pill px-3 text-dark" onclick="return confirm('Force complete Step <?php echo $current_step; ?> now?')">
+                                    <i class="fas fa-forward me-1"></i> Force Complete Step <?php echo $current_step; ?>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    <?php endif; ?>
                     
-                    <!-- Progress -->
                     <div class="progress-container">
                         <?php 
                         $completed_steps = $current_step - 1;
@@ -509,7 +550,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                         </div>
                     </div>
                     
-                    <!-- Steps -->
                     <div class="steps-list">
                         <?php foreach($steps as $num => $step): 
                             $is_completed = $num < $current_step;
@@ -555,7 +595,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                         <?php endforeach; ?>
                     </div>
                     
-                    <!-- Confirmation Status -->
                     <?php if($current_step <= $total_steps): ?>
                     <div class="confirmation-box">
                         <h6 style="font-weight: 600; margin-bottom: 12px;">
@@ -580,7 +619,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                     </div>
                     <?php endif; ?>
                     
-                    <!-- Action Area -->
                     <div class="action-area d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
                         <div>
                             <?php if($current_step <= $total_steps): ?>
@@ -619,7 +657,6 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' && isset($_POST['confirm_step'])) {
                         </div>
                     </div>
                     
-                    <!-- Participants -->
                     <div class="mt-3 pt-3 border-top">
                         <div class="row g-3">
                             <div class="col-6">
